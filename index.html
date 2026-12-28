@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runaway Veggie Farm</title>
+<meta name="description" content="The vegetables get up and run away the moment they are ripe. Catch them. A small farm game to play in the browser.">
+<meta name="theme-color" content="#3a2616">
+<link rel="icon" href="TemplateData/icon.png">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #3a2616; color: #fff7e0; font: 17px/1.45 "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; background: #3a2616; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #cover { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; padding: 16px; box-sizing: border-box; overflow: auto; text-align: center; background: #3a2616; transition: opacity .4s; }
+  #cover.gone { opacity: 0; pointer-events: none; }
+  #cover h1 { margin: 0; line-height: 0; }
+  #cover h1 img { width: min(960px, 92vw, calc((100vh - 235px) * 16 / 9)); min-width: 240px; height: auto; border: 5px solid #8a5a2f; border-radius: 14px; box-sizing: border-box; }
+  #track { width: min(520px, 80vw); height: 20px; padding: 4px; box-sizing: border-box; border-radius: 10px; background: #1e130b; }
+  #bar { height: 100%; width: 0; border-radius: 6px; background: #ff9e33; }
+  #word { margin: 0; min-height: 1.45em; max-width: 40em; font-weight: bold; }
+  #keys { margin: 0; max-width: 58em; font-size: 15px; color: #e6d3b0; }
+  #version { margin: 0; font-size: 14px; color: #c9ae83; }
+  button { padding: 8px 20px; border: 0; border-radius: 8px; background: #ff9e33; color: #33210f; font: inherit; font-weight: bold; cursor: pointer; }
+  #trouble { position: fixed; left: 50%; top: 12px; z-index: 2; transform: translateX(-50%); display: none; gap: 14px; align-items: center; max-width: 92vw; padding: 10px 16px; box-sizing: border-box; border-radius: 10px; background: #3a2616f2; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="cover">
+  <h1><img src="TemplateData/cover.jpg" width="1280" height="720" alt="Runaway Veggie Farm"></h1>
+  <div id="track" role="progressbar" aria-label="Loading"><div id="bar"></div></div>
+  <p id="word">Loading</p>
+  <button id="anyway" type="button" hidden>Try anyway</button>
+  <p id="keys">WASD run &nbsp;·&nbsp; Mouse look &nbsp;·&nbsp; Shift sprint &nbsp;·&nbsp; Space jump &nbsp;·&nbsp; Left mouse use tool &nbsp;·&nbsp; E shop, bin and devices &nbsp;·&nbsp; 1 net &nbsp;·&nbsp; 2 seeds &nbsp;·&nbsp; Wheel switch tool &nbsp;·&nbsp; P or Esc pause</p>
+  <p id="version">Milestone 6 playtest</p>
+</div>
+<div id="trouble" role="alert"><span id="why"></span><button id="reload" type="button">Reload</button></div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $("game"), game = null;
+
+  // Instead of the loading bar.
+  function say(text) { $("cover").className = ""; $("cover").style.display = ""; $("track").style.display = "none"; $("word").textContent = text; }
+  // Over the running game.
+  function trouble(text) { $("why").textContent = text; $("trouble").style.display = "flex"; }
+  $("reload").onclick = function () { location.reload(); };
+
+  // Unity keeps its files in a database called "/idbfs", and every Unity game on this address (all of username.github.io) would share it.
+  // A game that is open in another tab deletes from there what it does not know, so this one has its own. Changing the name loses every farm.
+  var open = IDBFactory.prototype.open;
+  IDBFactory.prototype.open = function (name) {
+    var rest = Array.prototype.slice.call(arguments);
+    if (name === "/idbfs") rest[0] = "/idbfs runaway-veggie-farm";
+    return open.apply(this, rest);
+  };
+
+  // As sharp as the screen, up to about 2560 x 1440: more only costs speed.
+  var MOST = 2560 * 1440;
+  function sharpness() { return Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST / Math.max(1, innerWidth * innerHeight))); }
+
+  var loader = "Build/4d2669858944cebfd71be44fd7c88f5f.loader.js";
+  var config = {
+    arguments: [],
+    dataUrl: "Build/d2030d6713552e584ed9d28f3e26293e.data.unityweb",
+    frameworkUrl: "Build/ec0a6c83d4188dce75c6eeff4f33374b.framework.js.unityweb",
+    codeUrl: "Build/654d5f9c34dc4a02c356635a71654316.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "Tiny Hat Games",
+    productName: "Runaway Veggie Farm",
+    productVersion: "1.0",
+    autoSyncPersistentDataPath: true,       // every saved farm goes to the browser's own store at once
+    devicePixelRatio: sharpness(),
+    showBanner: function (text, type) { console[type === "error" ? "error" : "warn"](text); if (type === "error") (game ? trouble : say)("Something went wrong. Reload the page to try again."); },
+    errorHandler: function (text) {
+      // A browser that keeps the mouse or full screen to itself is no error.
+      if (/pointer.?lock|full.?screen|exited the lock/i.test(text)) return true;
+      console.error(text);
+      if (game) trouble("Something went wrong. If the game no longer moves, reload the page: your farm is saved.");
+      return true;
+    }
+  };
+
+  // Keys and buttons that mean something else to a browser.
+  window.addEventListener("wheel", function (e) { if (game) e.preventDefault(); }, { passive: false });
+  window.addEventListener("contextmenu", function (e) { if (game) e.preventDefault(); });
+  ["mousedown", "mouseup", "auxclick"].forEach(function (what) { window.addEventListener(what, function (e) { if (game && e.button > 0) e.preventDefault(); }); });   // paste, scroll, back and forward
+  window.addEventListener("keydown", function (e) { if (game && /^(Tab|Space|Arrow.*|F1|F3|Slash|Quote)$/.test(e.code)) e.preventDefault(); });
+  window.addEventListener("resize", function () { if (game) game.Module.devicePixelRatio = sharpness(); });
+  canvas.addEventListener("mousedown", function () { canvas.focus(); });
+  canvas.addEventListener("webglcontextlost", function () { trouble("The browser took the graphics away. Reload the page: your farm is saved."); });
+
+  function graphics() {
+    try {
+      var gl = document.createElement("canvas").getContext("webgl2");
+      if (!gl) return null;
+      var info = gl.getExtension("WEBGL_debug_renderer_info"), name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      var lose = gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+      return name;
+    } catch (e) { return null; }
+  }
+
+  // Browsers keep this page for ten minutes. After a new version is published, a kept page asks for files that are gone: then get the new page.
+  function failed(words) {
+    say(words);
+    fetch(location.href, { cache: "reload" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (page) {
+      if (page.indexOf("createUnityInstance") > 0 && [loader, config.dataUrl, config.frameworkUrl, config.codeUrl].some(function (file) { return page.indexOf(file) < 0; })) location.reload();
+    }).catch(function () { });
+  }
+
+  function load() {
+    $("anyway").hidden = true;
+    $("track").style.display = "";
+    $("word").textContent = "Loading";
+    var renderer = graphics();
+    if (!window.WebAssembly || !renderer) { say("This browser cannot show the game: it needs WebGL 2. Try a current Chrome, Edge or Firefox, with graphics acceleration turned on in its settings."); return; }
+    if (/swiftshader|llvmpipe|basic render|software/i.test(renderer)) $("version").textContent += "  ·  This browser draws without the graphics card, so the game will be slow. Turn on graphics acceleration in its settings.";
+    var s = document.createElement("script");
+    s.src = loader;
+    s.onerror = function () { failed("The game could not be downloaded. Check your connection and reload the page."); };
+    s.onload = function () {
+      createUnityInstance(canvas, config, function (p) { $("bar").style.width = Math.round(p * 100) + "%"; if (p >= 0.9) $("word").textContent = "Starting"; })
+        .then(function (instance) {
+          game = instance;
+          game.Module.devicePixelRatio = sharpness();
+          canvas.focus();
+          // The first pictures take a moment longer. They stay behind the cover.
+          var left = 4;
+          (function next() {
+            if (left-- > 0) { requestAnimationFrame(next); return; }
+            $("cover").className = "gone";
+            setTimeout(function () { $("cover").style.display = "none"; }, 450);
+          })();
+        })
+        .catch(function (e) { console.error(e); failed("The game could not start. Reload the page, or try a current Chrome, Edge or Firefox with graphics acceleration turned on."); });
+    };
+    document.body.appendChild(s);
+  }
+
+  var touch = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches);
+  if (touch) {
+    say("This game needs a computer with a mouse and keyboard.");
+    $("anyway").hidden = false;
+    $("anyway").onclick = load;
+  } else load();
+})();
+</script>
+</body>
+</html>
