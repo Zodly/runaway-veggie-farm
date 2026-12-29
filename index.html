@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Runaway Veggie Farm</title>
+<title>Catch Crop</title>
 <meta name="description" content="The vegetables get up and run away the moment they are ripe. Catch them. A small farm game to play in the browser.">
 <meta name="theme-color" content="#3a2616">
 <link rel="icon" href="TemplateData/icon.png">
@@ -26,7 +26,7 @@
 <body>
 <canvas id="game" tabindex="-1"></canvas>
 <div id="cover">
-  <h1><img src="TemplateData/cover.jpg" width="1280" height="720" alt="Runaway Veggie Farm"></h1>
+  <h1><img src="TemplateData/cover.jpg" width="1280" height="720" alt="Catch Crop"></h1>
   <div id="track" role="progressbar" aria-label="Loading"><div id="bar"></div></div>
   <p id="word">Loading</p>
   <button id="anyway" type="button" hidden>Try anyway</button>
@@ -58,15 +58,15 @@
   var MOST = 2560 * 1440;
   function sharpness() { return Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST / Math.max(1, innerWidth * innerHeight))); }
 
-  var loader = "Build/06d8e1631eafd47071c0f477425352e2.loader.js";
+  var loader = "Build/b58fc7856d45d6af92b3a0cdae506477.loader.js";
   var config = {
     arguments: [],
-    dataUrl: "Build/9b10520320ac7a80bab85b7a0e4b1e84.data.unityweb",
+    dataUrl: "Build/ee889901ce48b97864a6987d1ba1a180.data.unityweb",
     frameworkUrl: "Build/ec0a6c83d4188dce75c6eeff4f33374b.framework.js.unityweb",
-    codeUrl: "Build/15a90e76c2d740dd5b57b09b044d6c46.wasm.unityweb",
+    codeUrl: "Build/4f0e945d474e28c7876278341f5ebd04.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Tiny Hat Games",
-    productName: "Runaway Veggie Farm",
+    productName: "Catch Crop",
     productVersion: "1.0",
     autoSyncPersistentDataPath: true,       // every saved farm goes to the browser's own store at once
     devicePixelRatio: sharpness(),

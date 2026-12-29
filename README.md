@@ -1,8 +1,8 @@
-# Runaway Veggie Farm
+# Catch Crop
 
 The vegetables on this farm get up and run away the moment they are ripe. Plant them, chase them down with a net, sell them, and buy machines that do it for you.
 
-**Play it here: https://zodly.github.io/runaway-veggie-farm/** (Milestone 8 playtest)
+**Play it here: https://zodly.github.io/runaway-veggie-farm/** (Milestone 8 playtest, earlier called Runaway Veggie Farm)
 
 It needs a computer with a mouse and keyboard. Tested in current Chrome and Edge; other browsers may work.
 
